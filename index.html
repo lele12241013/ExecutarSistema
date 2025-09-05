@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestão de Bombas - Sincronizado via GitHub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --gray: #95a5a6;
+            --header-bg: #34495e;
+            --bomba1: #3498db;
+            --bomba2: #e74c3c;
+            --agua-bruta: #2ecc71;
+            --macro-entrada: #9b59b6;
+            --macro-saida: #f1c40f;
+            --previous-month: #bdc3c7;
+            --sync-color: #9b59b6;
+            --github-color: #333;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .app-title {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+        }
+        
+        .app-subtitle {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+        
+        .save-status {
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            font-size: 0.8rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 10px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .save-status.saving {
+            color: #f39c12;
+        }
+        
+        .save-status.saved {
+            color: #2ecc71;
+        }
+        
+        .sync-status {
+            position: absolute;
+            top: 40px;
+            right: 20px;
+            font-size: 0.8rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 10px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .sync-status.syncing {
+            color: #f39c12;
+        }
+        
+        .sync-status.synced {
+            color: #9b59b6;
+        }
+        
+        .sync-status.error {
+            color: #e74c3c;
+        }
+        
+        .controls {
+            padding: 15px 20px;
+            background-color: var(--light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, var(--accent), #c0392b);
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #c0392b, var(--accent));
+        }
+        
+        .btn-sync {
+            background: linear-gradient(135deg, var(--sync-color), #8e44ad);
+            color: white;
+        }
+        
+        .btn-sync:hover {
+            background: linear-gradient(135deg, #8e44ad, var(--sync-color));
+        }
+        
+        .btn-github {
+            background: linear-gradient(135deg, var(--github-color), #666);
+            color: white;
+        }
+        
+        .btn-github:hover {
+            background: linear-gradient(135deg, #666, var(--github-color));
+        }
+        
+        .btn-bomba1 {
+            background: linear-gradient(135deg, var(--bomba1), #2980b9);
+            color: white;
+        }
+        
+        .btn-bomba2 {
+            background: linear-gradient(135deg, var(--bomba2), #c0392b);
+            color: white;
+        }
+        
+        .spreadsheet-container {
+            overflow-x: auto;
+            width: 100%;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+            min-width: 80px;
+        }
+        
+        th {
+            background-color: var(--header-bg);
+            color: white;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+        
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+        
+        .editable-cell {
+            background-color: #ffffcc;
+        }
+        
+        .editable-cell:focus {
+            outline: 2px solid var(--secondary);
+            background-color: #ffffaa;
+        }
+        
+        .day-cell {
+            background-color: #e8f4fc;
+            font-weight: bold;
+            min-width: 40px;
+        }
+        
+        .next-month-cell {
+            background-color: var(--previous-month);
+            font-weight: bold;
+            min-width: 40px;
+            color: #7f8c8d;
+        }
+        
+        .bomba1-cell {
+            background-color: rgba(52, 152, 219, 0.1);
+        }
+        
+        .bomba2-cell {
+            background-color: rgba(231, 76, 60, 0.1);
+        }
+        
+        .totals-row {
+            background-color: #ffe6cc;
+            font-weight: bold;
+        }
+        
+        .averages-row {
+            background-color: #fff2cc;
+            font-weight: bold;
+        }
+        
+        .config-panel {
+            padding: 20px;
+            background-color: var(--light);
+            border-top: 1px solid #ddd;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .config-card {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        .config-title {
+            font-size: 1.2rem;
+            color: var(--primary);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .config-title i {
+            margin-right: 10px;
+        }
+        
+        .config-title.bomba1 {
+            color: var(--bomba1);
+        }
+        
+        .config-title.bomba2 {
+            color: var(--bomba2);
+        }
+        
+        .config-title.agua-bruta {
+            color: var(--agua-bruta);
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+        
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            font-family: monospace;
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .metrics-panel {
+            padding: 20px;
+            background-color: var(--light);
+            border-top: 1px solid #ddd;
+        }
+        
+        .metrics-title {
+            font-size: 1.2rem;
+            color: var(--primary);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .metrics-title i {
+            margin-right: 10px;
+            color: var(--secondary);
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .metric-card {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .metric-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .metric-label {
+            font-size: 0.9rem;
+            color: var(--gray);
+        }
+        
+        .metric-value {
+            font-size: 1.4rem;
+            font-weight: bold;
+        }
+        
+        .metric-value.bomba1 {
+            color: var(--bomba1);
+        }
+        
+        .metric-value.bomba2 {
+            color: var(--bomba2);
+        }
+        
+        .metric-value.agua-bruta {
+            color: var(--agua-bruta);
+        }
+        
+        .metric-value.macro-entrada {
+            color: var(--macro-entrada);
+        }
+        
+        .metric-value.macro-saida {
+            color: var(--macro-saida);
+        }
+        
+        .metric-icon {
+            font-size: 1.8rem;
+        }
+        
+        .metric-icon.bomba1 {
+            color: var(--bomba1);
+        }
+        
+        .metric-icon.bomba2 {
+            color: var(--bomba2);
+        }
+        
+        .metric-icon.agua-bruta {
+            color: var(--agua-bruta);
+        }
+        
+        .metric-icon.macro-entrada {
+            color: var(--macro-entrada);
+        }
+        
+        .metric-icon.macro-saida {
+            color: var(--macro-saida);
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background-color: #eee;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+        }
+        
+        .progress-fill.bomba1 {
+            background: linear-gradient(90deg, var(--bomba1), #2980b9);
+        }
+        
+        .progress-fill.bomba2 {
+            background: linear-gradient(90deg, var(--bomba2), #c0392b);
+        }
+        
+        .progress-fill.agua-bruta {
+            background: linear-gradient(90deg, var(--agua-bruta), #27ae60);
+        }
+        
+        .progress-fill.macro-entrada {
+            background: linear-gradient(90deg, var(--macro-entrada), #8e44ad);
+        }
+        
+        .progress-fill.macro-saida {
+            background: linear-gradient(90deg, var(--macro-saida), #e67e22);
+        }
+        
+        .comparison-result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            text-align: center;
+        }
+        
+        .positive {
+            background-color: rgba(46, 204, 113, 0.2);
+            color: #27ae60;
+        }
+        
+        .negative {
+            background-color: rgba(231, 76, 60, 0.2);
+            color: #c0392b;
+        }
+        
+        .sync-config-panel {
+            padding: 20px;
+            background-color: var(--light;
+            border-top: 1px solid #ddd;
+        }
+        
+        .sync-toggle {
+            background: none;
+            border: none;
+            color: var(--sync-color);
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 10px;
+        }
+        
+        .server-status {
+            margin-top: 10px;
+            padding: 8px;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+        
+        .server-status.connected {
+            background-color: rgba(46, 204, 113, 0.2);
+            color: #27ae60;
+        }
+        
+        .server-status.disconnected {
+            background-color: rgba(231, 76, 60, 0.2);
+            color: #c0392b;
+        }
+        
+        .github-info {
+            background-color: #f9f9f9;
+            border-left: 4px solid var(--github-color);
+            padding: 10px 15px;
+            margin: 15px 0;
+            font-size: 0.9rem;
+        }
+        
+        .github-info a {
+            color: var(--github-color);
+            font-weight: 600;
+            text-decoration: none;
+        }
+        
+        .github-info a:hover {
+            text-decoration: underline;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: var(--gray);
+            font-size: 0.9rem;
+            background-color: var(--light);
+        }
+        
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                gap: 15px;
+                align-items: flex-start;
+            }
+            
+            th, td {
+                padding: 8px 5px;
+                font-size: 0.85rem;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .config-panel {
+                flex-direction: column;
+            }
+            
+            .save-status, .sync-status {
+                position: static;
+                margin-top: 10px;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="app-title">Sistema de Gestão de Bombas - Sincronizado via GitHub</h1>
+            <p class="app-subtitle">Controle de Vazão com Calibração - Dados Sincronizados com GitHub Gist</p>
+            <div class="save-status" id="saveStatus">
+                <i class="fas fa-save"></i>
+                <span>Pronto</span>
+            </div>
+            <div class="sync-status" id="syncStatus">
+                <i class="fab fa-github"></i>
+                <span>Offline</span>
+            </div>
+        </header>
+        
+        <div class="controls">
+            <div class="buttons">
+                <button class="btn btn-primary" onclick="calculateAll()">
+                    <i class="fas fa-calculator"></i> Calcular Tudo
+                </button>
+                <button class="btn btn-primary" onclick="exportData()">
+                    <i class="fas fa-file-export"></i> Exportar
+                </button>
+                <button class="btn btn-sync" onclick="syncWithGithub()" id="syncButton">
+                    <i class="fab fa-github"></i> Sincronizar com GitHub
+                </button>
+                <button class="btn btn-danger" onclick="clearAllData()">
+                    <i class="fas fa-trash"></i> Limpar Tudo
+                </button>
+                <button class="btn btn-primary" onclick="backupData()">
+                    <i class="fas fa-download"></i> Backup
+                </button>
+                <button class="btn btn-primary" onclick="restoreData()">
+                    <i class="fas fa-upload"></i> Restaurar
+                </button>
+            </div>
+        </div>
+        
+        <div class="sync-config-panel" id="syncConfigPanel">
+            <div class="config-card">
+                <h2 class="config-title"><i class="fab fa-github"></i> Configuração do GitHub</h2>
+                
+                <div class="github-info">
+                    <p><strong>Sistema configurado para sincronização automática</strong></p>
+                    <p>Token do GitHub pré-configurado e sincronização a cada 1 minuto.</p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="github-token">Token de Acesso do GitHub:</label>
+                    <input type="password" id="github-token" value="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" readonly>
+                </div>
+                
+                <div class="form-group">
+                    <label for="gist-id">ID do Gist:</label>
+                    <input type="text" id="gist-id" placeholder="a ser preenchido automaticamente" readonly>
+                </div>
+                
+                <div class="form-group">
+                    <label for="sync-interval">Intervalo de Sincronização (minutos):</label>
+                    <input type="number" id="sync-interval" min="1" value="1">
+                </div>
+                
+                <button class="btn btn-github" onclick="saveGithubConfig()">
+                    <i class="fas fa-save"></i> Salvar Configuração
+                </button>
+                
+                <button class="btn btn-primary" onclick="testGithubConnection()">
+                    <i class="fas fa-network-wired"></i> Testar Conexão
+                </button>
+                
+                <div id="githubStatus" class="server-status">Não testado</div>
+            </div>
+        </div>
+        
+        <div class="config-panel">
+            <div class="config-card">
+                <h2 class="config-title bomba1"><i class="fas fa-wrench"></i> Configuração Bomba 1</h2>
+                <div class="form-group">
+                    <label for="calibrado-saida-b1">Valor Calibrado de Saída (m³/h):</label>
+                    <input type="number" id="calibrado-saida-b1" step="0.01" value="9.8">
+                </div>
+            </div>
+            
+            <div class="config-card">
+                <h2 class="config-title bomba2"><i class="fas fa-wrench"></i> Configuração Bomba 2</h2>
+                <div class="form-group">
+                    <label for="calibrado-saida-b2">Valor Calibrado de Saída (m³/h):</label>
+                    <input type="number" id="calibrado-saida-b2" step="0.01" value="11.5">
+                </div>
+            </div>
+            
+            <div class="config-card">
+                <h2 class="config-title agua-bruta"><i class="fas fa-faucet"></i> Água Bruta</h2>
+                <div class="form-group">
+                    <label for="calibrado-entrada">Valor Calibrado de Entrada (m³/h):</label>
+                    <input type="number" id="calibrado-entrada" step="0.01" value="10.5">
+                </div>
+            </div>
+        </div>
+        
+        <div class="spreadsheet-container">
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th>Dia</th>
+                        <th>Hora</th>
+                        <th>Bomba</th>
+                        <th>Horímetro</th>
+                        <th>Energia</th>
+                        <th>Macro Entrada (m³)</th>
+                        <th>Macro Saída (m³)</th>
+                        <th>Horas Trab.</th>
+                        <th>Saída Real (m³)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Dias de 1 a 31 + 1+ serão gerados por JavaScript -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="metrics-panel">
+            <h2 class="metrics-title"><i class="fas fa-chart-line"></i> Métricas e Comparativos</h2>
+            
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div>
+                            <div class="metric-label">Total Horas Bombas</div>
+                            <div class="metric-value" id="total-horas-bombas">0 h</div>
+                        </div>
+                        <i class="fas fa-clock metric-icon"></i>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div>
+                            <div class="metric-label">Saída Real B1</div>
+                            <div class="metric-value bomba1" id="saida-real-b1">0 m³</div>
+                        </div>
+                        <i class="fas fa-tint metric-icon bomba1"></i>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill bomba1" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div>
+                            <div class="metric-label">Saída Real B2</div>
+                            <div class="metric-value bomba2" id="saida-real-b2">0 m³</div>
+                        </div>
+                        <i class="fas fa-tint metric-icon bomba2"></i>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill bomba2" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div>
+                            <div class="metric-label">Entrada Real Total</div>
+                            <div class="metric-value agua-bruta" id="entrada-real-total">0 m³</div>
+                        </div>
+                        <i class="fas fa-tint metric-icon agua-bruta"></i>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill agua-bruta" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div>
+                            <div class="metric-label">Entrada Macro Total</div>
+                            <div class="metric-value macro-entrada" id="entrada-macro-total">0 m³</div>
+                        </div>
+                        <i class="fas fa-tachometer-alt metric-icon macro-entrada"></i>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill macro-entrada" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div>
+                            <div class="metric-label">Saída Macro Total</div>
+                            <div class="metric-value macro-saida" id="saida-macro-total">0 m³</div>
+                        </div>
+                        <i class="fas fa-tachometer-alt metric-icon macro-saida"></i>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill macro-saida" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div>
+                            <div class="metric-label">Saída Real Total</div>
+                            <div class="metric-value" id="saida-real-total">0 m³</div>
+                        </div>
+                        <i class="fas fa-tachometer-alt metric-icon"></i>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div>
+                            <div class="metric-label">Diferença (Entrada - Saída)</div>
+                            <div class="metric-value" id="diferenca-vazao">0 m³</div>
+                        </div>
+                        <i class="fas fa-balance-scale metric-icon"></i>
+                    </div>
+                    <div id="comparison-result" class="comparison-result">
+                        N/A
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div>
+                            <div class="metric-label">Diferença Macro (Entrada - Saída)</div>
+                            <div class="metric-value" id="diferenca-macro">0 m³</div>
+                        </div>
+                        <i class="fas fa-balance-scale metric-icon"></i>
+                    </div>
+                    <div id="comparison-macro-result" class="comparison-result">
+                        N/A
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Sistema de Gestão de Bombas © 2023 - Desenvolvido para Controle de Vazão | Dados sincronizados via GitHub Gist</p>
+        </footer>
+    </div>
+
+    <script>
+        // Chaves para armazenamento local
+        const STORAGE_KEYS = {
+            TABLE_DATA: 'bombas_table_data',
+            CONFIG: 'bombas_config_data',
+            BACKUP: 'bombas_backup_data',
+            GITHUB_CONFIG: 'bombas_github_config',
+            DEVICE_ID: 'bombas_device_id',
+            LAST_SYNC: 'bombas_last_sync'
+        };
+
+        // Elementos da UI
+        const saveStatus = document.getElementById('saveStatus');
+        const syncStatus = document.getElementById('syncStatus');
+        const githubStatus = document.getElementById('githubStatus');
+        let saveTimeout = null;
+        let syncInterval = null;
+
+        // Função para gerar ID único do dispositivo
+        function generateDeviceId() {
+            let deviceId = localStorage.getItem(STORAGE_KEYS.DEVICE_ID);
+            if (!deviceId) {
+                deviceId = 'device_' + Math.random().toString(36).substr(2, 9) + '_' + new Date().getTime();
+                localStorage.setItem(STORAGE_KEYS.DEVICE_ID, deviceId);
+            }
+            return deviceId;
+        }
+
+        // Função para mostrar status de salvamento
+        function showSaveStatus(message, isSaved = false) {
+            saveStatus.innerHTML = `<i class="fas fa-${isSaved ? 'check' : 'save'}"></i><span>${message}</span>`;
+            saveStatus.className = `save-status ${isSaved ? 'saved' : 'saving'}`;
+            
+            if (isSaved) {
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(() => {
+                    saveStatus.style.opacity = '0.7';
+                }, 2000);
+            }
+        }
+
+        // Função para mostrar status de sincronização
+        function showSyncStatus(message, status = '') {
+            syncStatus.innerHTML = `<i class="fab fa-github"></i><span>${message}</span>`;
+            syncStatus.className = `sync-status ${status}`;
+        }
+
+        // Função para carregar configuração do GitHub
+        function loadGithubConfig() {
+            const githubConfig = JSON.parse(localStorage.getItem(STORAGE_KEYS.GITHUB_CONFIG)) || {};
+            
+            // Configurar com token pré-definido se não existir configuração
+            if (!githubConfig.token) {
+                githubConfig.token = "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";
+                githubConfig.syncInterval = 1;
+                githubConfig.autoSync = true;
+                localStorage.setItem(STORAGE_KEYS.GITHUB_CONFIG, JSON.stringify(githubConfig));
+            }
+            
+            document.getElementById('github-token').value = githubConfig.token;
+            document.getElementById('gist-id').value = githubConfig.gistId || '';
+            document.getElementById('sync-interval').value = githubConfig.syncInterval || 1;
+            
+            // Iniciar sincronização automática se configurado
+            if (githubConfig.token && githubConfig.autoSync) {
+                startAutoSync(githubConfig.syncInterval);
+            }
+            
+            return githubConfig;
+        }
+
+        // Função para salvar configuração do GitHub
+        function saveGithubConfig() {
+            const githubConfig = {
+                token: document.getElementById('github-token').value,
+                gistId: document.getElementById('gist-id').value,
+                syncInterval: parseInt(document.getElementById('sync-interval').value),
+                autoSync: true,
+                lastSync: new Date().toISOString()
+            };
+            
+            if (!githubConfig.token) {
+                alert('Por favor, insira um token de acesso do GitHub.');
+                return;
+            }
+            
+            localStorage.setItem(STORAGE_KEYS.GITHUB_CONFIG, JSON.stringify(githubConfig));
+            
+            // Reiniciar sincronização automática
+            stopAutoSync();
+            if (githubConfig.token) {
+                startAutoSync(githubConfig.syncInterval);
+            }
+            
+            showSyncStatus('Configuração salva!', 'synced');
+        }
+
+        // Função para testar conexão com o GitHub
+        async function testGithubConnection() {
+            const token = document.getElementById('github-token').value;
+            
+            if (!token) {
+                githubStatus.textContent = 'Token do GitHub não configurado';
+                githubStatus.className = 'server-status disconnected';
+                return;
+            }
+            
+            try {
+                showSyncStatus('Testando conexão...', 'syncing');
+                githubStatus.textContent = 'Testando conexão...';
+                
+                // Tentar listar gists para testar a conexão
+                const response = await fetch('https://api.github.com/gists', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `token ${token}`,
+                        'Accept': 'application/vnd.github.v3+json'
+                    }
+                });
+                
+                if (response.ok) {
+                    githubStatus.textContent = 'Conexão bem-sucedida!';
+                    githubStatus.className = 'server-status connected';
+                    showSyncStatus('Conectado', 'synced');
+                    
+                    // Iniciar sincronização após teste bem-sucedido
+                    syncWithGithub();
+                } else {
+                    throw new Error(`Erro ${response.status}: ${response.statusText}`);
+                }
+            } catch (error) {
+                console.error('Erro ao testar conexão:', error);
+                githubStatus.textContent = 'Falha na conexão: ' + error.message;
+                githubStatus.className = 'server-status disconnected';
+                showSyncStatus('Falha na conexão', 'error');
+            }
+        }
+
+        // Função para sincronizar dados com o GitHub Gist
+        async function syncWithGithub() {
+            const githubConfig = JSON.parse(localStorage.getItem(STORAGE_KEYS.GITHUB_CONFIG)) || {};
+            
+            if (!githubConfig.token) {
+                showSyncStatus('GitHub não configurado', 'error');
+                alert('Configure o GitHub antes de sincronizar.');
+                return;
+            }
+            
+            try {
+                showSyncStatus('Sincronizando...', 'syncing');
+                
+                // Coletar todos os dados para sincronização
+                const syncData = {
+                    deviceId: generateDeviceId(),
+                    timestamp: new Date().toISOString(),
+                    tableData: JSON.parse(localStorage.getItem(STORAGE_KEYS.TABLE_DATA) || '[]'),
+                    configData: JSON.parse(localStorage.getItem(STORAGE_KEYS.CONFIG) || '{}'),
+                    lastSync: localStorage.getItem(STORAGE_KEYS.LAST_SYNC) || null
+                };
+                
+                let response;
+                
+                if (githubConfig.gistId) {
+                    // Atualizar Gist existente
+                    response = await fetch(`https://api.github.com/gists/${githubConfig.gistId}`, {
+                        method: 'PATCH',
+                        headers: {
+                            'Authorization': `token ${githubConfig.token}`,
+                            'Accept': 'application/vnd.github.v3+json',
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            description: 'Sistema de Gestão de Bombas - Dados Sincronizados',
+                            files: {
+                                'bombas_data.json': {
+                                    content: JSON.stringify(syncData, null, 2)
+                                }
+                            }
+                        })
+                    });
+                } else {
+                    // Criar novo Gist
+                    response = await fetch('https://api.github.com/gists', {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `token ${githubConfig.token}`,
+                            'Accept': 'application/vnd.github.v3+json',
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            description: 'Sistema de Gestão de Bombas - Dados Sincronizados',
+                            public: false,
+                            files: {
+                                'bombas_data.json': {
+                                    content: JSON.stringify(syncData, null, 2)
+                                }
+                            }
+                        })
+                    });
+                }
+                
+                if (!response.ok) {
+                    throw new Error(`Erro ${response.status}: ${response.statusText}`);
+                }
+                
+                const result = await response.json();
+                
+                // Salvar o ID do Gist se for um novo
+                if (!githubConfig.gistId) {
+                    githubConfig.gistId = result.id;
+                    localStorage.setItem(STORAGE_KEYS.GITHUB_CONFIG, JSON.stringify(githubConfig));
+                    document.getElementById('gist-id').value = result.id;
+                }
+                
+                // Buscar dados atualizados do Gist
+                const gistResponse = await fetch(`https://api.github.com/gists/${githubConfig.gistId}`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `token ${githubConfig.token}`,
+                        'Accept': 'application/vnd.github.v3+json'
+                    }
+                });
+                
+                if (gistResponse.ok) {
+                    const gistData = await gistResponse.json();
+                    const content = JSON.parse(gistData.files['bombas_data.json'].content);
+                    
+                    // Atualizar com dados do Gist
+                    localStorage.setItem(STORAGE_KEYS.TABLE_DATA, JSON.stringify(content.tableData));
+                    localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(content.configData));
+                    
+                    // Recarregar a interface
+                    loadData();
+                    calculateAll();
+                }
+                
+                // Atualizar último sync
+                localStorage.setItem(STORAGE_KEYS.LAST_SYNC, new Date().toISOString());
+                
+                showSyncStatus('Sincronizado!', 'synced');
+                setTimeout(() => showSyncStatus('Conectado', 'synced'), 3000);
+                
+            } catch (error) {
+                console.error('Erro na sincronização:', error);
+                showSyncStatus('Erro na sincronização', 'error');
+                setTimeout(() => showSyncStatus('Offline', 'error'), 3000);
+            }
+        }
+
+        // Função para iniciar sincronização automática
+        function startAutoSync(intervalMinutes) {
+            // Converter minutos para milissegundos
+            const intervalMs = intervalMinutes * 60 * 1000;
+            
+            // Sincronizar imediatamente e depois a cada intervalo
+            syncWithGithub();
+            syncInterval = setInterval(syncWithGithub, intervalMs);
+            
+            console.log(`Sincronização automática iniciada a cada ${intervalMinutes} minutos`);
+        }
+
+        // Função para parar sincronização automática
+        function stopAutoSync() {
+            if (syncInterval) {
+                clearInterval(syncInterval);
+                syncInterval = null;
+            }
+        }
+
+        // Função para salvar dados no localStorage
+        function saveData() {
+            try {
+                const tableData = [];
+                const rows = document.querySelectorAll('#dataTable tbody tr');
+                
+                rows.forEach(row => {
+                    if (!row.classList.contains('totals-row') && !row.classList.contains('averages-row')) {
+                        const rowData = {
+                            dia: row.cells[0].textContent,
+                            hora: row.cells[1].textContent,
+                            bomba: row.cells[2].textContent,
+                            horimetro: row.cells[3].textContent,
+                            energia: row.cells[4].textContent,
+                            macroEntrada: row.cells[5].textContent,
+                            macroSaida: row.cells[6].textContent,
+                            horasTrab: row.cells[7].textContent,
+                            saidaReal: row.cells[8].textContent
+                        };
+                        tableData.push(rowData);
+                    }
+                });
+                
+                // Salvar dados da tabela
+                localStorage.setItem(STORAGE_KEYS.TABLE_DATA, JSON.stringify(tableData));
+                
+                // Salvar configurações
+                const configData = {
+                    calibradoSaidaB1: document.getElementById('calibrado-saida-b1').value,
+                    calibradoSaidaB2: document.getElementById('calibrado-saida-b2').value,
+                    calibradoEntrada: document.getElementById('calibrado-entrada').value
+                };
+                
+                localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(configData));
+                
+                showSaveStatus('Dados salvos!', true);
+                
+                // Sincronizar se estiver configurado
+                const githubConfig = JSON.parse(localStorage.getItem(STORAGE_KEYS.GITHUB_CONFIG)) || {};
+                if (githubConfig.token && githubConfig.autoSync) {
+                    // Não forçar sincronização imediata a cada salvamento para evitar excesso de requisições
+                }
+            } catch (error) {
+                console.error('Erro ao salvar dados:', error);
+                showSaveStatus('Erro ao salvar!', false);
+            }
+        }
+
+        // Função para carregar dados do localStorage
+        function loadData() {
+            try {
+                // Carregar dados da tabela
+                const tableData = JSON.parse(localStorage.getItem(STORAGE_KEYS.TABLE_DATA)) || [];
+                const rows = document.querySelectorAll('#dataTable tbody tr');
+                
+                // Preencher com os dados salvos
+                tableData.forEach((data, index) => {
+                    if (index < rows.length && !rows[index].classList.contains('totals-row') && !rows[index].classList.contains('averages-row')) {
+                        rows[index].cells[0].textContent = data.dia;
+                        rows[index].cells[1].textContent = data.hora || '09:00';
+                        rows[index].cells[2].textContent = data.bomba || 'B1';
+                        rows[index].cells[3].textContent = data.horimetro || '0';
+                        rows[index].cells[4].textContent = data.energia || '0';
+                        rows[index].cells[5].textContent = data.macroEntrada || '0';
+                        rows[index].cells[6].textContent = data.macroSaida || '0';
+                        rows[index].cells[7].textContent = data.horasTrab || '0';
+                        rows[index].cells[8].textContent = data.saidaReal || '0';
+                    }
+                });
+                
+                // Carregar configurações
+                const configData = JSON.parse(localStorage.getItem(STORAGE_KEYS.CONFIG)) || {};
+                
+                if (configData.calibradoSaidaB1) {
+                    document.getElementById('calibrado-saida-b1').value = configData.calibradoSaidaB1;
+                }
+                
+                if (configData.calibradoSaidaB2) {
+                    document.getElementById('calibrado-saida-b2').value = configData.calibradoSaidaB2;
+                }
+                
+                if (configData.calibradoEntrada) {
+                    document.getElementById('calibrado-entrada').value = configData.calibradoEntrada;
+                }
+                
+                showSaveStatus('Dados carregados!', true);
+            } catch (error) {
+                console.error('Erro ao carregar dados:', error);
+                showSaveStatus('Erro ao carregar!', false);
+            }
+        }
+
+        // Função para criar a tabela inicial
+        function createTable() {
+            const tbody = document.querySelector('#dataTable tbody');
+            tbody.innerHTML = '';
+            
+            // Criar 31 linhas (dias do mês)
+            for (let i = 1; i <= 31; i++) {
+                const row = document.createElement('tr');
+                
+                // Dia
+                const diaCell = document.createElement('td');
+                diaCell.textContent = i;
+                diaCell.className = 'day-cell';
+                row.appendChild(diaCell);
+                
+                // Hora
+                const horaCell = document.createElement('td');
+                horaCell.contentEditable = true;
+                horaCell.className = 'editable-cell';
+                horaCell.textContent = '09:00';
+                horaCell.addEventListener('blur', saveData);
+                row.appendChild(horaCell);
+                
+                // Bomba
+                const bombaCell = document.createElement('td');
+                bombaCell.contentEditable = true;
+                bombaCell.className = 'editable-cell';
+                bombaCell.textContent = 'B1';
+                bombaCell.addEventListener('blur', saveData);
+                row.appendChild(bombaCell);
+                
+                // Horímetro
+                const horimetroCell = document.createElement('td');
+                horimetroCell.contentEditable = true;
+                horimetroCell.className = 'editable-cell';
+                horimetroCell.textContent = '0';
+                horimetroCell.addEventListener('blur', saveData);
+                row.appendChild(horimetroCell);
+                
+                // Energia
+                const energiaCell = document.createElement('td');
+                energiaCell.contentEditable = true;
+                energiaCell.className = 'editable-cell';
+                energiaCell.textContent = '0';
+                energiaCell.addEventListener('blur', saveData);
+                row.appendChild(energiaCell);
+                
+                // Macro Entrada
+                const macroEntradaCell = document.createElement('td');
+                macroEntradaCell.contentEditable = true;
+                macroEntradaCell.className = 'editable-cell';
+                macroEntradaCell.textContent = '0';
+                macroEntradaCell.addEventListener('blur', saveData);
+                row.appendChild(macroEntradaCell);
+                
+                // Macro Saída
+                const macroSaidaCell = document.createElement('td');
+                macroSaidaCell.contentEditable = true;
+                macroSaidaCell.className = 'editable-cell';
+                macroSaidaCell.textContent = '0';
+                macroSaidaCell.addEventListener('blur', saveData);
+                row.appendChild(macroSaidaCell);
+                
+                // Horas trabalhadas (calculado)
+                const horasTrabCell = document.createElement('td');
+                horasTrabCell.className = 'bomba1-cell';
+                horasTrabCell.textContent = '0';
+                row.appendChild(horasTrabCell);
+                
+                // Saída real (calculado)
+                const saidaRealCell = document.createElement('td');
+                saidaRealCell.className = 'bomba2-cell';
+                saidaRealCell.textContent = '0';
+                row.appendChild(saidaRealCell);
+                
+                tbody.appendChild(row);
+            }
+            
+            // Adicionar linha de totais
+            const totalsRow = document.createElement('tr');
+            totalsRow.className = 'totals-row';
+            totalsRow.innerHTML = `
+                <td colspan="2">Totais</td>
+                <td id="total-bombas">-</td>
+                <td id="total-horimetro">0</td>
+                <td id="total-energia">0</td>
+                <td id="total-macro-entrada">0</td>
+                <td id="total-macro-saida">0</td>
+                <td id="total-horas-trab">0</td>
+                <td id="total-saida-real">0</td>
+            `;
+            tbody.appendChild(totalsRow);
+            
+            // Adicionar linha de médias
+            const averagesRow = document.createElement('tr');
+            averagesRow.className = 'averages-row';
+            averagesRow.innerHTML = `
+                <td colspan="2">Médias</td>
+                <td id="media-bombas">-</td>
+                <td id="media-horimetro">0</td>
+                <td id="media-energia">0</td>
+                <td id="media-macro-entrada">0</td>
+                <td id="media-macro-saida">0</td>
+                <td id="media-horas-trab">0</td>
+                <td id="media-saida-real">0</td>
+            `;
+            tbody.appendChild(averagesRow);
+        }
+
+        // Função para calcular horas trabalhadas com base no horímetro do dia seguinte
+        function calculateHoursWorked() {
+            const rows = document.querySelectorAll('#dataTable tbody tr');
+            
+            const horimetros = [];
+            rows.forEach((row, index) => {
+                if (row.classList.contains('totals-row') || row.classList.contains('averages-row')) return;
+                
+                const horimetroCell = row.cells[3];
+                const horimetroVal = parseFloat(horimetroCell.textContent.replace(',', '.')) || 0;
+                horimetros[index] = horimetroVal;
+            });
+            
+            rows.forEach((row, index) => {
+                if (row.classList.contains('totals-row') || row.classList.contains('averages-row')) return;
+                
+                const hoursCell = row.cells[7];
+                
+                if (index === rows.length - 3) {
+                    hoursCell.textContent = '0';
+                    return;
+                }
+                
+                const horimetroAtual = horimetros[index];
+                const horimetroProximo = horimetros[index + 1];
+                
+                const horasTrabalhadas = horimetroProximo - horimetroAtual;
+                
+                if (horasTrabalhadas < 0) {
+                    hoursCell.textContent = horimetroProximo.toFixed(2);
+                } else {
+                    hoursCell.textContent = horasTrabalhadas.toFixed(2);
+                }
+            });
+        }
+        
+        // Função para calcular a saída real baseada na bomba selecionada
+        function calculateRealOutput() {
+            const calibradoB1 = parseFloat(document.getElementById('calibrado-saida-b1').value) || 0;
+            const calibradoB2 = parseFloat(document.getElementById('calibrado-saida-b2').value) || 0;
+            
+            const rows = document.querySelectorAll('#dataTable tbody tr');
+            
+            rows.forEach(row => {
+                if (row.classList.contains('totals-row') || row.classList.contains('averages-row')) return;
+                
+                const bombaCell = row.cells[2];
+                const hoursCell = row.cells[7];
+                const saidaRealCell = row.cells[8];
+                
+                const horasTrabalhadas = parseFloat(hoursCell.textContent.replace(',', '.')) || 0;
+                const bomba = bombaCell.textContent.trim();
+                
+                let saidaReal = 0;
+                
+                if (bomba === 'B1') {
+                    saidaReal = horasTrabalhadas * calibradoB1;
+                    bombaCell.className = 'editable-cell bomba1-cell';
+                } else if (bomba === 'B2') {
+                    saidaReal = horasTrabalhadas * calibradoB2;
+                    bombaCell.className = 'editable-cell bomba2-cell';
+                } else {
+                    bombaCell.className = 'editable-cell';
+                }
+                
+                saidaRealCell.textContent = saidaReal.toFixed(2);
+            });
+        }
+        
+        // Função para calcular totais e médias
+        function calculateTotalsAndAverages() {
+            const rows = document.querySelectorAll('#dataTable tbody tr');
+            let totalHorimetro = 0;
+            let totalEnergia = 0;
+            let totalMacroEntrada = 0;
+            let totalMacroSaida = 0;
+            let totalHoras = 0;
+            let totalSaidaReal = 0;
+            
+            let count = 0;
+            
+            rows.forEach(row => {
+                if (row.classList.contains('totals-row') || row.classList.contains('averages-row')) return;
+                
+                const horimetro = parseFloat(row.cells[3].textContent.replace(',', '.')) || 0;
+                const energia = parseFloat(row.cells[4].textContent.replace(',', '.')) || 0;
+                const macroEntrada = parseFloat(row.cells[5].textContent.replace(',', '.')) || 0;
+                const macroSaida = parseFloat(row.cells[6].textContent.replace(',', '.')) || 0;
+                const horas = parseFloat(row.cells[7].textContent.replace(',', '.')) || 0;
+                const saidaReal = parseFloat(row.cells[8].textContent.replace(',', '.')) || 0;
+                
+                totalHorimetro += horimetro;
+                totalEnergia += energia;
+                totalMacroEntrada += macroEntrada;
+                totalMacroSaida += macroSaida;
+                totalHoras += horas;
+                totalSaidaReal += saidaReal;
+                
+                count++;
+            });
+            
+            document.getElementById('total-horimetro').textContent = totalHorimetro.toFixed(2);
+            document.getElementById('total-energia').textContent = totalEnergia.toFixed(2);
+            document.getElementById('total-macro-entrada').textContent = totalMacroEntrada.toFixed(2);
+            document.getElementById('total-macro-saida').textContent = totalMacroSaida.toFixed(2);
+            document.getElementById('total-horas-trab').textContent = totalHoras.toFixed(2);
+            document.getElementById('total-saida-real').textContent = totalSaidaReal.toFixed(2);
+            
+            const mediaHorimetro = count > 0 ? totalHorimetro / count : 0;
+            const mediaEnergia = count > 0 ? totalEnergia / count : 0;
+            const mediaMacroEntrada = count > 0 ? totalMacroEntrada / count : 0;
+            const mediaMacroSaida = count > 0 ? totalMacroSaida / count : 0;
+            const mediaHoras = count > 0 ? totalHoras / count : 0;
+            const mediaSaidaReal = count > 0 ? totalSaidaReal / count : 0;
+            
+            document.getElementById('media-horimetro').textContent = mediaHorimetro.toFixed(2);
+            document.getElementById('media-energia').textContent = mediaEnergia.toFixed(2);
+            document.getElementById('media-macro-entrada').textContent = mediaMacroEntrada.toFixed(2);
+            document.getElementById('media-macro-saida').textContent = mediaMacroSaida.toFixed(2);
+            document.getElementById('media-horas-trab').textContent = mediaHoras.toFixed(2);
+            document.getElementById('media-saida-real').textContent = mediaSaidaReal.toFixed(2);
+        }
+        
+        // Função para calcular métricas de comparação
+        function calculateMetrics() {
+            const totalSaidaReal = parseFloat(document.getElementById('total-saida-real').textContent) || 0;
+            const totalMacroEntrada = parseFloat(document.getElementById('total-macro-entrada').textContent) || 0;
+            const totalMacroSaida = parseFloat(document.getElementById('total-macro-saida').textContent) || 0;
+            
+            const calibradoEntrada = parseFloat(document.getElementById('calibrado-entrada').value) || 0;
+            const totalHoras = parseFloat(document.getElementById('total-horas-trab').textContent) || 0;
+            
+            // Calcular entrada real total (baseada no calibrado de entrada and total de horas)
+            const entradaRealTotal = totalHoras * calibradoEntrada;
+            document.getElementById('entrada-real-total').textContent = entradaRealTotal.toFixed(2) + ' m³';
+            
+            // Calcular total de horas das bombas (soma das horas da bomba 1 e 2)
+            let totalHorasB1 = 0;
+            let totalHorasB2 = 0;
+            let saidaRealB1 = 0;
+            let saidaRealB2 = 0;
+            
+            const rows = document.querySelectorAll('#dataTable tbody tr');
+            rows.forEach(row => {
+                if (row.classList.contains('totals-row') || row.classList.contains('averages-row')) return;
+                
+                const bomba = row.cells[2].textContent.trim();
+                const horas = parseFloat(row.cells[7].textContent.replace(',', '.')) || 0;
+                const saidaReal = parseFloat(row.cells[8].textContent.replace(',', '.')) || 0;
+                
+                if (bomba === 'B1') {
+                    totalHorasB1 += horas;
+                    saidaRealB1 += saidaReal;
+                } else if (bomba === 'B2') {
+                    totalHorasB2 += horas;
+                    saidaRealB2 += saidaReal;
+                }
+            });
+            
+            // Mostrar total de horas das bombas juntas
+            const totalHorasBombas = totalHorasB1 + totalHorasB2;
+            document.getElementById('total-horas-bombas').textContent = totalHorasBombas.toFixed(2) + ' h';
+            
+            document.getElementById('saida-real-b1').textContent = saidaRealB1.toFixed(2) + ' m³';
+            document.getElementById('saida-real-b2').textContent = saidaRealB2.toFixed(2) + ' m³';
+            
+            const diferencaVazao = entradaRealTotal - totalSaidaReal;
+            const diferencaMacro = totalMacroEntrada - totalMacroSaida;
+            
+            document.getElementById('diferenca-vazao').textContent = diferencaVazao.toFixed(2) + ' m³';
+            document.getElementById('diferenca-macro').textContent = diferencaMacro.toFixed(2) + ' m³';
+            
+            document.getElementById('entrada-macro-total').textContent = totalMacroEntrada.toFixed(2) + ' m³';
+            document.getElementById('saida-macro-total').textContent = totalMacroSaida.toFixed(2) + ' m³';
+            document.getElementById('saida-real-total').textContent = totalSaidaReal.toFixed(2) + ' m³';
+            
+            const maxValue = Math.max(entradaRealTotal, totalSaidaReal, totalMacroEntrada, totalMacroSaida);
+            
+            if (maxValue > 0) {
+                document.querySelector('.progress-fill.agua-bruta').style.width = `${(entradaRealTotal / maxValue) * 100}%`;
+                document.querySelector('.progress-fill.macro-entrada').style.width = `${(totalMacroEntrada / maxValue) * 100}%`;
+                document.querySelector('.progress-fill.macro-saida').style.width = `${(totalMacroSaida / maxValue) * 100}%`;
+                document.querySelector('.progress-fill:not(.bomba1):not(.bomba2):not(.agua-bruta):not(.macro-entrada):not(.macro-saida)').style.width = `${(totalSaidaReal / maxValue) * 100}%`;
+            }
+            
+            const comparisonResult = document.getElementById('comparison-result');
+            const comparisonMacroResult = document.getElementById('comparison-macro-result');
+            
+            if (diferencaVazao > 0) {
+                comparisonResult.textContent = `Entrada maior que saída por ${diferencaVazao.toFixed(2)} m³`;
+                comparisonResult.className = 'comparison-result positive';
+            } else if (diferencaVazao < 0) {
+                comparisonResult.textContent = `Saída maior que entrada por ${Math.abs(diferencaVazao).toFixed(2)} m³`;
+                comparisonResult.className = 'comparison-result negative';
+            } else {
+                comparisonResult.textContent = 'Entrada e saída equilibradas';
+                comparisonResult.className = 'comparison-result';
+            }
+            
+            if (diferencaMacro > 0) {
+                comparisonMacroResult.textContent = `Entrada macro maior por ${diferencaMacro.toFixed(2)} m³`;
+                comparisonMacroResult.className = 'comparison-result positive';
+            } else if (diferencaMacro < 0) {
+                comparisonMacroResult.textContent = `Saída macro maior por ${Math.abs(diferencaMacro).toFixed(2)} m³`;
+                comparisonMacroResult.className = 'comparison-result negative';
+            } else {
+                comparisonMacroResult.textContent = 'Macros equilibrados';
+                comparisonMacroResult.className = 'comparison-result';
+            }
+        }
+        
+        // Função para calcular tudo
+        function calculateAll() {
+            calculateHoursWorked();
+            calculateRealOutput();
+            calculateTotalsAndAverages();
+            calculateMetrics();
+        }
+
+        // Função para exportar dados
+        function exportData() {
+            const table = document.getElementById('dataTable');
+            const wb = XLSX.utils.table_to_book(table, {sheet: "Dados Bombas"});
+            XLSX.writeFile(wb, "dados_bombas.xlsx");
+        }
+
+        // Função para limpar todos os dados
+        function clearAllData() {
+            if (confirm('Tem certeza que deseja limpar todos os dados? Esta ação não pode ser desfeita.')) {
+                localStorage.removeItem(STORAGE_KEYS.TABLE_DATA);
+                createTable();
+                calculateAll();
+                showSaveStatus('Dados limpos!', true);
+            }
+        }
+
+        // Função para fazer backup dos dados
+        function backupData() {
+            const tableData = localStorage.getItem(STORAGE_KEYS.TABLE_DATA);
+            const configData = localStorage.getItem(STORAGE_KEYS.CONFIG);
+            
+            const backup = {
+                tableData: tableData,
+                configData: configData,
+                timestamp: new Date().toISOString()
+            };
+            
+            localStorage.setItem(STORAGE_KEYS.BACKUP, JSON.stringify(backup));
+            
+            const dataStr = JSON.stringify(backup);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `backup_bombas_${new Date().toISOString().slice(0,10)}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            
+            showSaveStatus('Backup criado!', true);
+        }
+
+        // Função para restaurar dados de backup
+        function restoreData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = e => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                
+                reader.onload = function(event) {
+                    try {
+                        const backup = JSON.parse(event.target.result);
+                        
+                        if (backup.tableData) {
+                            localStorage.setItem(STORAGE_KEYS.TABLE_DATA, backup.tableData);
+                        }
+                        
+                        if (backup.configData) {
+                            localStorage.setItem(STORAGE_KEYS.CONFIG, backup.configData);
+                        }
+                        
+                        loadData();
+                        calculateAll();
+                        
+                        showSaveStatus('Dados restaurados!', true);
+                    } catch (error) {
+                        console.error('Erro ao restaurar backup:', error);
+                        alert('Erro ao restaurar backup. O arquivo pode estar corrompido.');
+                    }
+                };
+                
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            createTable();
+            loadData();
+            loadGithubConfig();
+            calculateAll();
+            
+            // Configurar auto-salvamento quando as células são editadas
+            document.querySelectorAll('.editable-cell').forEach(cell => {
+                cell.addEventListener('blur', function() {
+                    showSaveStatus('Salvando...', false);
+                    setTimeout(() => {
+                        saveData();
+                        calculateAll();
+                    }, 500);
+                });
+            });
+            
+            // Configurar auto-salvamento quando as configurações são alteradas
+            document.querySelectorAll('#calibrado-saida-b1, #calibrado-saida-b2, #calibrado-entrada').forEach(input => {
+                input.addEventListener('change', function() {
+                    showSaveStatus('Salvando...', false);
+                    setTimeout(() => {
+                        saveData();
+                        calculateAll();
+                    }, 500);
+                });
+            });
+            
+            showSaveStatus('Pronto', true);
+            showSyncStatus('Offline');
+            
+            // Testar conexão com GitHub automaticamente ao carregar
+            setTimeout(() => {
+                testGithubConnection();
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
